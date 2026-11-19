@@ -239,8 +239,9 @@ def main():
             color = decode_rgb(pkt.image_data)
             if color is None:
                 continue
-            depth = decode_depth_m(pkt.depth_data, PV_WIDTH, PV_HEIGHT) if flag_depth else None
-            depth_mm = decode_depth_aligned_mm(pkt.depth_data)   # lift 용 (native PV 해상도, mm)
+            # 미터 depth 는 Depth 창과 물체 인식에만 쓴다. 둘 다 꺼져 있으면 디코딩하지 않는다
+            depth = (decode_depth_m(pkt.depth_data, PV_WIDTH, PV_HEIGHT)
+                     if flag_depth and (FLAG_VISUALIZE_DEPTH or FLAG_INTERACTION_DETECT) else None)
          
 
             if FLAG_VISUALIZE_DEPTH and depth is not None:
@@ -248,7 +249,6 @@ def main():
                 depth_vis = cv2.applyColorMap((depth_norm * 255).astype(np.uint8), cv2.COLORMAP_TURBO)
                 depth_vis[depth <= 0] = 0   # 무효 depth 는 검정
                 cv2.imshow('Depth', depth_vis)
-            cv2.waitKey(1)
 
             color_resized = cv2.resize(color, dsize=(PV_WIDTH, PV_HEIGHT), interpolation=cv2.INTER_AREA)
 
@@ -261,6 +261,7 @@ def main():
                 gesture_cnt = 0
                 # 손 미검출: 더미 pose + -1 (pose/ts/intrinsics 는 echo)
                 hub.send(build_result(pkt, debug_pose.flatten(), -1, target))
+                cv2.waitKey(1)      # 손이 없을 때도 창 이벤트를 처리해 창이 멈추지 않게 한다
                 continue
 
             # 7-9. Gesture recognition (optional, FLAG_GESTURE)
@@ -325,6 +326,7 @@ def main():
             # 11. 결과 return — aligned depth 로 lift 한 absolute 3D hand pose(메인) + gesture_idx(덤)
             # depth 가 안 온 프레임이어도 직전 wrist depth 로 lift 한다. depth 유무가
             # 리턴을 좌우하면 HL2 쪽에서 손이 끊겨 보인다.
+            depth_mm = decode_depth_aligned_mm(pkt.depth_data)   # lift 용 (native PV 해상도, mm). 손을 찾은 프레임만
             hand3d, zw_fresh = lift_pose_cam3d(
                 outs, depth_mm, pkt.fx, pkt.fy, pkt.cx, pkt.cy,
                 (color.shape[1], color.shape[0]), last_wrist_mm)

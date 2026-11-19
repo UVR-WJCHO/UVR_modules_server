@@ -22,6 +22,9 @@ class RobustCentralHub:
         self.port = port
         self.context = zmq.asyncio.Context()
         self.socket = self.context.socket(zmq.ROUTER)
+        # 같은 identity 로 새 연결이 오면 그 연결로 넘긴다. 기본값(0)이면 와이파이가 끊겨 서버에 남은
+        # 예전 연결이 identity 를 쥐고 있어, 다시 붙은 기기의 메시지가 버려진다
+        self.socket.setsockopt(zmq.ROUTER_HANDOVER, 1)
 
         # 포트 바인딩 (설정된 포트 사용)
         self.socket.bind(f"tcp://*:{self.port}")

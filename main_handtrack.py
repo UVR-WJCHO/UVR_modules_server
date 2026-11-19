@@ -216,6 +216,7 @@ def main():
     idx_depth = 0
     flag_cooldown = False
     t_cooldown = 0.0
+    last_sent_gesture = None   # 마지막으로 서버에 보낸 제스처 (cooldown 은 이것과 같을 때만 적용)
     queue_righthand = deque([], maxlen=SEQ_LEN)
     prev_gesture = None
     gesture_cnt = 0
@@ -301,6 +302,7 @@ def main():
                     gesture_cnt += 1
                 else:
                     gesture_cnt = 0
+                
                 prev_gesture = gesture
 
                 if gesture_cnt > THRESHOLD_NUM:
@@ -333,13 +335,16 @@ def main():
             if zw_fresh is not None:
                 last_wrist_mm = zw_fresh   # 실측했을 때만 갱신(스케일 drift 방지)
 
-            if time.time() - t_cooldown > 0.5:
+            if time.time() - t_cooldown > 1.0:
                 flag_cooldown = False
 
-            if not flag_cooldown and valid_gesture is not None and valid_gesture != "Natural":
+            # 같은 제스처는 1초 cooldown. 직전에 보낸 것과 다른 제스처면 cooldown 무시하고 바로 보낸다
+            if (valid_gesture is not None and valid_gesture != "Natural"
+                    and (not flag_cooldown or valid_gesture != last_sent_gesture)):
                 out_idx = valid_gesture_idx
                 flag_cooldown = True
                 t_cooldown = time.time()
+                last_sent_gesture = valid_gesture
                 print(f"Sending gesture: {valid_gesture}")
             else:
                 out_idx = -1

@@ -291,11 +291,13 @@ class Device:
     def __init__(self, name, args, where):
         self.name = name                    # 출력의 target_device_id
         self.frame_id = 0
+        self.t_rx = time.time()             # 마지막으로 HL2DATA 를 받은 서버 시각
         self.hqs = self.panel = self.profile = None
         if args.hqs:
             from modules_HQS import HQS, HQSPanel
             from modules_HQS_profile import PROFILE_DIR, HQSProfile
-            self.hqs = HQS(start_posture=args.start_posture, general=args.general)
+            self.new_hqs = lambda: HQS(start_posture=args.start_posture, general=args.general)
+            self.hqs = self.new_hqs()
             self.panel = HQSPanel(name)
             self.profile = HQSProfile(os.path.join(PROFILE_DIR, name + ".json"), where)
         line = f"[{name}] 새 기기"
@@ -333,6 +335,7 @@ def consumer_loop(args, devices, rec=None, ui=None):
     while True:
         _, _kw, src, _fid, data = task_queue.get()
         d = devices.get(src.decode(errors="replace"), create=True)
+        d.t_rx = time.time()
         if rec is not None:
             rec.write(REC_HEADER.pack(time.time(), len(data)) + data)
             rec.flush()
@@ -406,6 +409,7 @@ def audio_loop(hub, devices, rec_audio):
 
 MODE_PERIOD_S = 1.0   # HL2_MODE 를 보내는 주기
 MODE_REPEAT_S = 5.0   # 같은 모드가 이어지면 이 간격으로만 다시 보낸다. 그 사이는 NONE
+HQS_RESET_S = 3.0     # 기기의 HL2DATA 가 이만큼 끊기면(앱 종료·재시작, 와이파이) 그 기기의 HQS 를 새로 만든다
 
 
 def mode_loop(hub, devices):
@@ -417,6 +421,11 @@ def mode_loop(hub, devices):
     last = {}                                   # 기기 -> (직전 상태, 마지막으로 모드를 보낸 뒤 틱 수)
     while True:
         for d in devices.all():
+            if time.time() - d.t_rx > HQS_RESET_S and d.hqs.t_prev is not None:
+                # 끊긴 기기의 마지막 상태를 계속 보내지 않고, 다시 붙으면 처음부터 판정한다. 앱을 다시 켜면
+                # timestamp(Unity Time.time)와 머리 높이 원점이 바뀌어 이전 상태를 이어 쓸 수 없다
+                d.hqs = d.new_hqs()
+                print(f"[HQS {d.name}] HL2DATA 가 {HQS_RESET_S:.0f} s 넘게 끊겨 HQS 상태를 초기화", flush=True)
             prev, ticks = last.get(d.name, (NONE_STATE, every))
             cur = d.hqs.state
             ticks += 1
@@ -442,6 +451,8 @@ def profile_loop(devices):
         time.sleep(PROFILE_PERIOD_S)
         now = time.time()
         for d in devices.all():
+            if now - d.t_rx > HQS_RESET_S:     # 끊긴 기기(HQS 를 초기화해 NONE)는 쌓지 않는다
+                continue
             d.profile.add(now, d.hqs.state, d.panel.snapshot())
         if now - t_save >= PROFILE_SAVE_S:
             for d in devices.all():

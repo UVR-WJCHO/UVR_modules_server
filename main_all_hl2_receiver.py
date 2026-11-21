@@ -451,7 +451,7 @@ def profile_loop(devices):
         time.sleep(PROFILE_PERIOD_S)
         now = time.time()
         for d in devices.all():
-            if now - d.t_rx > HQS_RESET_S:     # 끊긴 기기(HQS 를 초기화해 NONE)는 쌓지 않는다
+            if now - d.t_rx > PROFILE_PERIOD_S:   # 이번 1 초에 HL2DATA 가 하나도 없었다(끊김). 이 1 초는 쌓지 않는다
                 continue
             d.profile.add(now, d.hqs.state, d.panel.snapshot())
         if now - t_save >= PROFILE_SAVE_S:

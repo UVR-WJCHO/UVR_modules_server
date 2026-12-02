@@ -41,7 +41,7 @@ All importable packages live under `modules/`; each entry point adds `modules/` 
 │   ├── segmentor/             # SAM2 realtime + hand/object detection
 │   ├── hotrack/               # online hand-object tracking
 │   ├── handtracker_onnx/      # WiLoR hand pose (ONNX)
-│   ├── delay_nowcasting/      # delay-conditioned pose forecasting (train / eval / deploy)
+│   ├── delay_nowcasting/      # delay-conditioned pose forecasting (deploy only)
 │   ├── gestureclassifier/     # gesture model
 │   ├── texpaint/              # texture painting
 │   └── behavior/              # VLM material/affordance pipeline (self-contained)
@@ -51,7 +51,6 @@ All importable packages live under `modules/`; each entry point adds `modules/` 
 ├── _utils/                    # misc utilities
 ├── _calibration/              # HL2 depth calibration (auto-generated on connect)
 ├── pretrained/                # model weights — meshrecon (TRELLIS), object (YOLO), forecast (ONNX)
-├── research_data/             # forecasting datasets and training runs (git-ignored)
 ├── metaobj_wrapper/           # mesh/glb wrapper assets
 ├── output/                    # pipeline outputs (git-ignored)
 │
@@ -206,8 +205,9 @@ python main_handtrack_forecast.py      # terminal 2
 - Forecast weights: `pretrained/forecast/mixed3.onnx` (default) and `mixed2.onnx`,
   selected with `--model`.
 - Sent on its own channel (`HAND_FORECAST`), separate from entry point 2's `SERVER_RESULT`.
-- Training and evaluation code for the forecaster lives in `modules/delay_nowcasting/`;
-  its datasets and training runs are under `research_data/` (git-ignored).
+- Only the runtime part of the forecaster is here (`modules/delay_nowcasting/deployment/` and
+  its joint schema). Training, evaluation and the research data live in a separate folder,
+  `/home/uvrlab/projects/HandForecast`; changes made there are merged back into this module.
 
 ### 4. HL2 viewer and user state (`main_all_hl2_receiver.py`)
 

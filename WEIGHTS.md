@@ -120,7 +120,8 @@
 
 > **이 두 파일만 git에 포함됩니다.** 합쳐 1.7 MB로 작고, 배포 구동에 반드시 필요하기 때문입니다.
 > `.gitignore`의 `!pretrained/forecast/` 예외가 이를 허용합니다.
-> 학습 산출물(`.pt` 체크포인트)과 전처리 데이터셋(parquet)은 `research_data/`에 있고 git에 넣지 않습니다.
+> 학습 산출물(`.pt` 체크포인트)과 전처리 데이터셋(parquet)은 별도 연구 폴더
+> `/home/uvrlab/projects/HandForecast/research_data/`에 있고 git에 넣지 않습니다.
 
 ---
 
